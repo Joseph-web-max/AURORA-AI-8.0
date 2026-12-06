@@ -1,0 +1,9 @@
+{
+  "name": "AURORA AI — Intelligence Workspace",
+  "short_name": "AURORA AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101713",
+  "theme_color": "#101713",
+  "icons": [{"src":"assets/aurora-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

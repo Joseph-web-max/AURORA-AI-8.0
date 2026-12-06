@@ -1,0 +1,12 @@
+project_id = "aurora-ai"
+
+[functions.autonomous-research]
+verify_jwt = false
+
+# The public API uses its own one-time-generated Aurora bearer keys, not Supabase JWTs.
+[functions.aurora-api]
+verify_jwt = false
+
+# Stripe validates this endpoint with its own signature, not a Supabase JWT.
+[functions.stripe-webhook]
+verify_jwt = false

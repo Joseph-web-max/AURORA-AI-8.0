@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="AURORA AI — a connected AI workspace and research laboratory.">
+  <title>AURORA AI — Intelligence Workspace</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/aurora-mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand-symbol">✳</div>
+        <div class="brand-copy"><strong>AURORA</strong><span>INTELLIGENCE WORKSPACE</span></div>
+        <button class="icon-button mobile-only" id="closeSidebar" aria-label="Close menu">×</button>
+      </div>
+      <button class="new-chat" id="newChat"><span>＋</span> New conversation <kbd>⌘ K</kbd></button>
+      <div class="nav-scroll">
+        <div class="nav-group">
+          <div class="nav-caption">WORKSPACE</div>
+          <button class="nav-item active" data-page="chat"><span class="nav-icon">◉</span> Chat <span class="nav-tail">⌘ 1</span></button>
+          <button class="nav-item" data-page="projects"><span class="nav-icon">▦</span> Projects</button>
+          <button class="nav-item" data-page="agents"><span class="nav-icon">✧</span> AI agent team</button>
+          <button class="nav-item" data-page="coding"><span class="nav-icon">⌘</span> Coding studio</button>
+          <button class="nav-item" data-page="design"><span class="nav-icon">▧</span> Design studio</button>
+          <button class="nav-item" data-page="video"><span class="nav-icon">▶</span> Video studio</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-caption">RESEARCH LABS</div>
+          <button class="nav-item" data-page="research"><span class="nav-icon">⌕</span> Research lab</button>
+          <button class="nav-item" data-page="data"><span class="nav-icon">∑</span> Data science & ML</button>
+          <button class="nav-item" data-page="robotics"><span class="nav-icon">⌬</span> Robotics & IoT</button>
+          <button class="nav-item" data-page="security"><span class="nav-icon">⛨</span> Cybersecurity lab</button>
+          <button class="nav-item" data-page="fintech"><span class="nav-icon">◈</span> FinTech & GIS</button>
+          <button class="nav-item" data-page="programming"><span class="nav-icon">{ }</span> Programming fields</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-caption">AURORA SYSTEMS</div>
+          <button class="nav-item" data-page="core"><span class="nav-icon">✳</span> AURORA Core</button>
+          <button class="nav-item" data-page="foundry"><span class="nav-icon">◇</span> AI Model Foundry</button>
+          <button class="nav-item" data-page="neurallab"><span class="nav-icon">⌁</span> Aurora Neural Lab</button>
+          <button class="nav-item" data-page="developer"><span class="nav-icon">⌘</span> Developer API</button>
+          <button class="nav-item" data-page="admin"><span class="nav-icon">▤</span> Admin control centre</button>
+          <button class="nav-item" data-page="deploy"><span class="nav-icon">☁</span> Deploy centre</button>
+          <button class="nav-item" data-page="organization"><span class="nav-icon">♙</span> Organizations & billing</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-caption">RECENT CONVERSATIONS</div>
+          <div id="chatHistory" class="chat-history"><div class="empty-history">Your conversations will appear here.</div></div>
+        </div>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="connection-mini"><span class="status-dot" id="sidebarDot"></span><span id="sidebarStatus">Local workspace</span><button id="openSettings" class="text-button">Settings</button></div>
+        <div class="profile-mini"><div class="avatar">A</div><div class="profile-copy"><strong id="accountLabel">AURORA Workspace</strong><small id="accountSubLabel">Local / anonymous workspace</small></div><button id="openIdentity" class="text-button">Account</button><button id="themeToggle" class="icon-button" aria-label="Toggle theme">◐</button></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button" id="menuToggle" aria-label="Open navigation">☰</button>
+          <div class="breadcrumb"><span>AURORA</span><i>/</i><strong id="currentSection">Chat</strong></div>
+        </div>
+        <div class="topbar-right">
+          <div class="model-pill"><span class="status-dot" id="modelDot"></span><select id="modelSelect" aria-label="Select model"><option value="__auto__">AURORA Auto · best available</option><option value="__compare__">Compare models</option></select><button class="icon-button tiny" id="refreshModels" title="Refresh models">↻</button></div>
+          <button class="top-icon" id="shareButton" title="Share current chat">↗</button>
+          <button class="top-icon" id="topSettings" title="Settings">⚙</button>
+        </div>
+      </header>
+      <section class="workspace" id="workspace" aria-live="polite"></section>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+  </div>
+
+
+  <dialog id="identityDialog" class="settings-dialog">
+    <form method="dialog" class="dialog-head"><div><span class="eyebrow">AURORA IDENTITY CENTRE</span><h2>Account & sign-in</h2></div><button class="icon-button" value="close" aria-label="Close">×</button></form>
+    <div class="dialog-content">
+      <section class="settings-section">
+        <div id="identityStatus" class="notice info">Connect Supabase to create a permanent account, sign in or recover access.</div>
+        <label>Display name<input id="accountDisplayName" maxlength="80" autocomplete="name" placeholder="Your name"></label>
+        <label>Email address<input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="accountPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></label>
+        <div class="grid two">
+          <button class="button primary" id="createAccount" type="button">Create / upgrade account</button>
+          <button class="button" id="signInAccount" type="button">Sign in</button>
+        </div>
+        <div class="button-row"><button class="text-button" id="resetAccount" type="button">Send password reset email</button><button class="text-button" id="signOutAccount" type="button">Sign out</button></div>
+      </section>
+      <section class="settings-section" id="recoverySection" hidden>
+        <h3>Set a new password</h3>
+        <label>New password<input id="accountNewPassword" type="password" minlength="8" autocomplete="new-password"></label>
+        <button class="button primary" id="applyRecoveredPassword" type="button">Update password</button>
+      </section>
+      <p class="micro-note">When connected anonymously, creating an account upgrades the current identity where Supabase permits it, preserving its cloud workspace. Email verification and password recovery require working Supabase Auth email delivery. Configure custom SMTP for production.</p>
+    </div>
+    <div class="dialog-footer"><span class="micro-note">AURORA AI 8.0 · account security</span><button class="button" id="closeIdentity" type="button">Done</button></div>
+  </dialog>
+
+  <dialog id="settingsDialog" class="settings-dialog">
+    <form method="dialog" class="dialog-head"><div><span class="eyebrow">WORKSPACE CONFIGURATION</span><h2>Settings & connections</h2></div><button class="icon-button" value="close" aria-label="Close">×</button></form>
+    <div class="dialog-content">
+      <section class="settings-section">
+        <h3>Supabase project</h3><p class="muted">Connect the public project URL and anon key. AURORA signs in anonymously in the background; there is no login screen.</p>
+        <label>Project URL<input id="supabaseUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url"></label>
+        <label>Publishable / anon key<input id="supabaseAnon" type="password" placeholder="sb_publishable_… or eyJ…" autocomplete="off"></label>
+        <div class="button-row"><button class="button primary" id="saveSupabase">Connect Supabase</button><span id="supabaseState" class="integration-state">Not configured</span></div>
+        <p class="micro-note">Never paste a Supabase service-role key here. It belongs only in Supabase Edge Function secrets.</p>
+      </section>
+      <section class="settings-section">
+        <h3>AI model runtime</h3><p class="muted">Provider secrets stay inside Supabase Edge Functions. Configure native provider adapters in Supabase → Edge Functions → Secrets.</p>
+        <div class="secret-list"><code>AURORA_PROVIDER_IDS</code><code>AURORA_PROVIDER_*_PROTOCOL</code><code>AURORA_PROVIDER_*_BASE_URL</code><code>AURORA_PROVIDER_*_API_KEY</code><code>AURORA_PROVIDER_*_MODELS</code><code>AURORA_MODEL_NAME / AURORA_FALLBACK_MODELS</code><code>AURORA_MODEL_REASONING / CODING / RESEARCH / FAST</code></div>
+        <div class="button-row"><button class="button" id="testRuntime">Test model runtime</button><span id="runtimeState" class="integration-state">Not tested</span></div>
+      </section>
+      <section class="settings-section">
+        <h3>Optional integrations</h3>
+        <div class="integration-row"><div><strong>Web research</strong><small>Tavily web-search API</small></div><code>TAVILY_API_KEY</code></div>
+        <div class="integration-row"><div><strong>Image generation</strong><small>OpenAI Images API</small></div><code>OPENAI_API_KEY</code></div>
+        <div class="integration-row"><div><strong>Video generation</strong><small>Replicate prediction API</small></div><code>REPLICATE_API_TOKEN</code></div>
+        <div class="integration-row"><div><strong>Autonomous research</strong><small>Scheduled Supabase Edge Function</small></div><code>CRON_SECRET</code></div>
+        <div class="integration-row"><div><strong>GPU training worker</strong><small>Private HTTPS training service</small></div><code>AURORA_TRAINER_BASE_URL / AURORA_TRAINER_API_KEY</code></div>
+        <div class="integration-row"><div><strong>Model telemetry</strong><small>Real success, failure, fallback and latency records</small></div><code>SUPABASE_SERVICE_ROLE_KEY</code></div>
+        <p class="micro-note">No provider key is embedded in this website. Features show an actionable error until the matching server secret is configured.</p>
+      </section>
+      <section class="settings-section">
+        <h3>Workspace data</h3><p class="muted">Conversations, projects and saved knowledge are stored locally and synced to private Supabase tables when connected.</p>
+        <div class="button-row"><button class="button danger" id="clearLocal">Clear local data</button><button class="button" id="exportData">Export workspace JSON</button></div>
+      </section>
+    </div>
+    <div class="dialog-footer"><span class="micro-note">AURORA AI 8.0 · identity · organisations · developer cloud</span><button class="button" id="closeSettings">Done</button></div>
+  </dialog>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</body>
+</html>
