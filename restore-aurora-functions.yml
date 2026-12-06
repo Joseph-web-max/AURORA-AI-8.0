@@ -1,0 +1,63 @@
+name: Restore AURORA Edge Functions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Edge Functions
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import PurePosixPath, Path
+
+          archive = Path("AURORA_AI_8.0_Enterprise_Resilience_Upgrade.zip")
+          prefix = "AURORA-AI-v2/supabase/functions/"
+
+          if not archive.exists():
+              raise SystemExit("Original ZIP not found in repository root.")
+
+          count = 0
+
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  if not item.filename.startswith(prefix):
+                      continue
+
+                  relative = item.filename[len(prefix):]
+                  path = PurePosixPath(relative)
+
+                  if not relative or ".." in path.parts:
+                      continue
+
+                  if item.is_dir():
+                      continue
+
+                  destination = Path("supabase/functions").joinpath(*path.parts)
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(z.read(item))
+                  count += 1
+
+          if count == 0:
+              raise SystemExit("No function files were extracted.")
+
+          print(f"Extracted {count} function files.")
+          PY
+
+      - name: Save extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/functions
+          git commit -m "Restore AURORA Supabase Edge Functions" || echo "No changes to commit"
+          git push
+          
