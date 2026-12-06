@@ -1,160 +1,28 @@
-
-import {
-  enforceRateLimit,
-  errorMessage,
-  json,
-  preflight,
-  readJson,
-  requireUser,
-  cleanString
-} from "../_shared/http.ts";
-
-const BASE_URL = "https://apihub.agnes-ai.com";
-const MODEL = "agnes-video-2.5-flash";
+import { enforceRateLimit, errorMessage, json, preflight, readJson, requireUser, cleanString } from "../_shared/http.ts";
 
 Deno.serve(async (req: Request) => {
-  const options = preflight(req);
-  if (options) return options;
-
+  const options = preflight(req); if (options) return options;
   try {
     const user = await requireUser(req);
     await enforceRateLimit(req, user.id, "video-gen", 3);
-
     const body = await readJson(req);
-    const token = Deno.env.get("AGNES_API_KEY") || "";
-
-    if (!token) {
-      return json({
-        error: "AGNES_API_KEY is missing from Supabase Edge Function Secrets."
-      }, 503);
-    }
-
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
-    };
-
+    const token = Deno.env.get("REPLICATE_API_TOKEN") || "";
+    const version = Deno.env.get("REPLICATE_MODEL_VERSION") || "";
+    if (!token || !version) return json({ error: "Video generation is not configured. Set REPLICATE_API_TOKEN and REPLICATE_MODEL_VERSION (a version digest for a model accepting prompt and aspect_ratio) in Supabase secrets." }, 503);
     const action = String(body.action || "create");
-
-    // CHECK VIDEO STATUS
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "wait=1" };
     if (action === "get") {
-      const id = cleanString(body.video_id || body.id, 150);
-
-      if (!id || !/^[a-zA-Z0-9_-]{5,150}$/.test(id)) {
-        return json({ error: "A valid video ID is required." }, 400);
-      }
-
-      const params = new URLSearchParams({
-        video_id: id,
-        model_name: MODEL
-      });
-
-      const response = await fetch(
-        `${BASE_URL}/agnesapi?${params.toString()}`,
-        {
-          method: "GET",
-          headers,
-          signal: AbortSignal.timeout(30000)
-        }
-      );
-
-      const result: any = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        return json({
-          error: `Agnes status check failed (HTTP ${response.status}).`,
-          details: JSON.stringify(result).slice(0, 1000)
-        }, 502);
-      }
-
-      const videoUrl = result?.url || result?.video_url ||
-        result?.metadata?.url || null;
-
-      const status = String(result?.status || "processing");
-
-      return json({
-        id,
-        video_id: id,
-        status,
-        progress: result?.progress ?? null,
-        url: videoUrl,
-        output: videoUrl ? [videoUrl] : null,
-        error: result?.error || result?.message || null,
-        provider: "agnes",
-        model: MODEL
-      });
+      const id = cleanString(body.id, 100);
+      if (!/^[a-f0-9-]{20,}$/i.test(id)) return json({ error: "A valid prediction ID is required." }, 400);
+      const r = await fetch(`https://api.replicate.com/v1/predictions/${encodeURIComponent(id)}`, { headers, signal: AbortSignal.timeout(30_000) });
+      if (!r.ok) return json({ error: `Replicate status request failed (HTTP ${r.status}).`, details: (await r.text()).slice(0, 600) }, 502);
+      const j = await r.json(); return json({ id: j.id, status: j.status, output: j.output, error: j.error, logs: j.logs, started_at: j.started_at, completed_at: j.completed_at });
     }
-
-    // CREATE VIDEO
     const prompt = cleanString(body.prompt, 3000);
-
-    if (!prompt) {
-      return json({ error: "Video prompt is required." }, 400);
-    }
-
-    const secondsNumber = Number(body.seconds || 5);
-    const seconds = Math.min(
-      12,
-      Math.max(4, Number.isFinite(secondsNumber) ? secondsNumber : 5)
-    );
-
-    const ratios = [
-      "16:9", "9:16", "1:1",
-      "4:3", "3:4", "21:9"
-    ];
-
-    const aspectRatio = ratios.includes(String(body.aspect_ratio))
-      ? String(body.aspect_ratio)
-      : "16:9";
-
-    const payload = {
-      model: MODEL,
-      prompt,
-      mode: "text",
-      seconds: String(seconds),
-      size: "720P",
-      aspect_ratio: aspectRatio,
-      n: 1
-    };
-
-    const response = await fetch(`${BASE_URL}/v1/videos`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(60000)
-    });
-
-    const result: any = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return json({
-        error: `Agnes video request failed (HTTP ${response.status}).`,
-        details: JSON.stringify(result).slice(0, 1200)
-      }, 502);
-    }
-
-    const videoId = result?.video_id || result?.id;
-
-    if (!videoId) {
-      return json({
-        error: "Agnes did not return a video ID.",
-        details: JSON.stringify(result).slice(0, 1000)
-      }, 502);
-    }
-
-    return json({
-      id: videoId,
-      video_id: videoId,
-      status: result?.status || "queued",
-      progress: result?.progress ?? 0,
-      provider: "agnes",
-      model: MODEL,
-      message: "Video generation task submitted successfully."
-    });
-
-  } catch (error) {
-    console.error("Video generation error:", errorMessage(error));
-    return json({ error: errorMessage(error) }, 500);
-  }
+    if (!prompt) return json({ error: "Video prompt is required." }, 400);
+    const input = { prompt, aspect_ratio: ["16:9", "9:16", "1:1"].includes(String(body.aspect_ratio)) ? body.aspect_ratio : "16:9" };
+    const r = await fetch("https://api.replicate.com/v1/predictions", { method: "POST", headers, body: JSON.stringify({ version, input }), signal: AbortSignal.timeout(40_000) });
+    if (!r.ok) return json({ error: `Replicate rejected the prediction (HTTP ${r.status}).`, details: (await r.text()).slice(0, 900) }, 502);
+    const j = await r.json(); return json({ id: j.id, status: j.status, urls: j.urls, output: j.output });
+  } catch (error) { return json({ error: errorMessage(error) }, 500); }
 });
-      
