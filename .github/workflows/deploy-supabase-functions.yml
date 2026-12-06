@@ -38,5 +38,5 @@ jobs:
           test -n "$SUPABASE_PROJECT_ID" || { echo "Missing GitHub Actions secret SUPABASE_PROJECT_ID"; exit 1; }
 
       - name: Deploy all Edge Functions
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_ID" --yes
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_ID"
         
