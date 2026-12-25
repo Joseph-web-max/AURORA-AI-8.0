@@ -42,3 +42,9 @@ body.light .suggestion{background:#fff;border-color:#dce6df;color:#21392b}
 body.light .suggestion span{color:#718277}
 
 .approval-check{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:10px}.approval-check input{accent-color:#62d59c;width:15px;height:15px}.row-card{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:#15231a}.row-card p{margin:6px 0;color:var(--muted);font-size:11px}.table-wrap .data-table{min-width:640px}
+
+/* AURORA PWA install control */
+.install-app-button{white-space:nowrap;padding:7px 11px;font-size:10px;min-height:34px;background:#1b3023;border-color:#3d684b;color:#a9edc3}
+.install-app-button:hover{background:#24432f;border-color:#68b987;color:#effff3}
+.install-app-button[hidden]{display:none}
+@media(max-width:470px){.install-app-button{padding:6px 8px;font-size:9px;gap:4px}.install-app-button span{display:inline}}
