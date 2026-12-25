@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'aurora-v8-shell';
-const SHELL = ['./','./index.html','./styles.css','./app.js','./config.js','./manifest.webmanifest','./assets/aurora-mark.svg'];
+const CACHE_VERSION = 'aurora-v8.1-pwa-shell';
+const SHELL = ['./','./index.html','./styles.css','./app.js','./config.js','./manifest.webmanifest','./aurora-mark.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_VERSION).then(cache => cache.addAll(SHELL)));
   self.skipWaiting();
