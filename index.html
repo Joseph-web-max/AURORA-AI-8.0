@@ -7,7 +7,7 @@
   <meta name="description" content="AURORA AI — a connected AI workspace and research laboratory.">
   <title>AURORA AI — Intelligence Workspace</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/aurora-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="aurora-mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -74,6 +74,7 @@
         </div>
         <div class="topbar-right">
           <div class="model-pill"><span class="status-dot" id="modelDot"></span><select id="modelSelect" aria-label="Select model"><option value="__auto__">AURORA Auto · best available</option><option value="__compare__">Compare models</option></select><button class="icon-button tiny" id="refreshModels" title="Refresh models">↻</button></div>
+          <button class="button install-app-button" id="installApp" type="button" aria-label="Install AURORA AI">↓ <span>Install app</span></button>
           <button class="top-icon" id="shareButton" title="Share current chat">↗</button>
           <button class="top-icon" id="topSettings" title="Settings">⚙</button>
         </div>
@@ -141,5 +142,6 @@
     <div class="dialog-footer"><span class="micro-note">AURORA AI 8.0 · identity · organisations · developer cloud</span><button class="button" id="closeSettings">Done</button></div>
   </dialog>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script defer src="install.js"></script>
 </body>
 </html>
